@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-import cuda.bindings.driver as cuda
+import cuda.bindings._v2.driver as cuda
 from cuda.bindings import nvml
 
 from .conftest import NVMLInitializer
@@ -30,20 +30,16 @@ def get_nvml_device_names():
 def get_cuda_device_names(sort_by_bus_id=True):
     result = []
 
-    (err,) = cuda.cuInit(0)
-    assert err == cuda.CUresult.CUDA_SUCCESS
+    cuda.init(0)
 
-    err, device_count = cuda.cuDeviceGetCount()
-    assert err == cuda.CUresult.CUDA_SUCCESS
+    device_count = cuda.device_get_count()
 
     for dev in range(device_count):
         size = 256
-        err, name = cuda.cuDeviceGetName(size, dev)
+        name = cuda.device_get_name(size, dev)
         name = name.split(b"\x00")[0].decode()
-        assert err == cuda.CUresult.CUDA_SUCCESS
 
-        err, pci_bus_id = cuda.cuDeviceGetAttribute(cuda.CUdevice_attribute.CU_DEVICE_ATTRIBUTE_PCI_BUS_ID, dev)
-        assert err == cuda.CUresult.CUDA_SUCCESS
+        pci_bus_id = cuda.device_get_attribute(cuda.DeviceAttribute.CU_ATTRIBUTE_PCI_BUS_ID, dev)
         assert isinstance(pci_bus_id, int)
 
         result.append({"name": name, "id": pci_bus_id})
